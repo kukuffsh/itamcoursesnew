@@ -5,28 +5,7 @@ from src.schemas import courses_dto, enrollment_dto, feedback_dto
 from src.database.database import async_session
 from fastapi import UploadFile, HTTPException
 from src.database.models import models
-from functools import wraps
 
-
-def admin_access(func):
-    @wraps(func)
-    async def wrapper(role: str, *args, **kwargs):
-        if role != "admin":
-            raise HTTPException(403, "Forbidden")
-        return await func(role, *args, **kwargs)
-
-    return wrapper
-
-def teacher_admin_access(func):
-    @wraps(func)
-    async def wrapper(role: str, *args, **kwargs):
-        if role != "admin" and role != "teacher":
-            raise HTTPException(403, "Forbidden")
-        return await func(role, *args, **kwargs)
-
-    return wrapper
-
-@admin_access
 async def create_course(role, course: courses_dto.CourseCreate) -> courses_dto.Course:
     async with async_session() as session:
         teachers = await users.get_users_by_ids(session, course.teacher_ids)
@@ -44,40 +23,29 @@ async def create_course(role, course: courses_dto.CourseCreate) -> courses_dto.C
         course = await courses.db_create_course(session, course)
         return courses_dto.Course.from_attributes(course)
 
-
-@teacher_admin_access
 async def update_banner(role: str, course_id: int, file: UploadFile) -> courses_dto.Course:
     async with async_session() as session:
         course = await courses.db_update_course_banner(session, course_id, file)
         return courses_dto.Course.from_attributes(course)
 
-
-@teacher_admin_access
 async def update_schedule(role: str, course_id: int, filter: courses_dto.CourseUpdate) -> courses_dto.Course:
     async with async_session() as session:
         course = await courses.db_update_course_schedule(session, course_id, filter.schedule)
         return courses_dto.Course.from_attributes(course)
 
-
-@admin_access
 async def delete_course(role: str, course_id: int) -> courses_dto.Course:
     async with async_session() as session:
         course = await courses.db_delete_course(session, course_id)
         return courses_dto.Course.from_attributes(course)
 
-
-@teacher_admin_access
 async def update_course(role: str, course_id: int, filter: courses_dto.CourseUpdate):
     async with async_session() as session:
         course = await courses.db_update_course_info(session, course_id, filter)
         return courses_dto.Course.from_attributes(course)
 
-
-@teacher_admin_access
 async def get_all_users_in_course(role: str, course_id: int):
     async with async_session() as session:
         return await courses.db_get_enrolled_users(session, course_id)
-
 
 async def add_course_teachers(
         role: str,
@@ -99,12 +67,10 @@ async def add_course_teachers(
         updated_course = await courses.get_full_course(session, course_id)
         return courses_dto.Course.from_attributes(updated_course)
 
-
 async def get_all_courses() -> Sequence[courses_dto.Course]:
     async with async_session() as session:
         courses_list = await courses.db_get_all_courses(session)
         return [courses_dto.Course.from_attributes(course) for course in courses_list]
-
 
 async def register_user_on_course(filter: enrollment_dto.EnrollmentCreate) -> enrollment_dto.Enrollment:
     async with async_session() as session:
@@ -115,7 +81,6 @@ async def register_user_on_course(filter: enrollment_dto.EnrollmentCreate) -> en
             raise e
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Ошибка при регистрации на курс: {str(e)}")
-
 
 async def write_feedback(filter: feedback_dto.FeedbackCreate) -> feedback_dto.Feedback:
     async with async_session() as session:

@@ -1,13 +1,11 @@
 from fastapi import FastAPI
 import uvicorn
 from src.routers.course_router import courses_router
-from src.routers.login_router import router
 from src.database.database import engine
 from src.database.models.models import Base
 
 app = FastAPI()
 app.include_router(courses_router)
-app.include_router(router)
 
 @app.on_event("startup")
 async def startup_event():
