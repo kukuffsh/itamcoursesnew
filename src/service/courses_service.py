@@ -6,7 +6,7 @@ from src.database.database import async_session
 from fastapi import UploadFile, HTTPException
 from src.database.models import models
 
-async def create_course(role, course: courses_dto.CourseCreate) -> courses_dto.Course:
+async def create_course(current_user, course: courses_dto.CourseCreate) -> courses_dto.Course:
     async with async_session() as session:
         teachers = await users.get_users_by_ids(session, course.teacher_ids)
         course = models.CourseRow(
@@ -23,33 +23,32 @@ async def create_course(role, course: courses_dto.CourseCreate) -> courses_dto.C
         course = await courses.db_create_course(session, course)
         return courses_dto.Course.from_attributes(course)
 
-async def update_banner(role: str, course_id: int, file: UploadFile) -> courses_dto.Course:
+async def update_banner(current_user, course_id: int, file: UploadFile) -> courses_dto.Course:
     async with async_session() as session:
         course = await courses.db_update_course_banner(session, course_id, file)
         return courses_dto.Course.from_attributes(course)
 
-async def update_schedule(role: str, course_id: int, filter: courses_dto.CourseUpdate) -> courses_dto.Course:
+async def update_schedule(current_user, course_id: int, filter: courses_dto.CourseUpdate) -> courses_dto.Course:
     async with async_session() as session:
         course = await courses.db_update_course_schedule(session, course_id, filter.schedule)
         return courses_dto.Course.from_attributes(course)
 
-async def delete_course(role: str, course_id: int) -> courses_dto.Course:
+async def delete_course(current_user, course_id: int) -> courses_dto.Course:
     async with async_session() as session:
         course = await courses.db_delete_course(session, course_id)
         return courses_dto.Course.from_attributes(course)
 
-async def update_course(role: str, course_id: int, filter: courses_dto.CourseUpdate):
+async def update_course(current_user, course_id: int, filter: courses_dto.CourseUpdate):
     async with async_session() as session:
         course = await courses.db_update_course_info(session, course_id, filter)
         return courses_dto.Course.from_attributes(course)
 
-async def get_all_users_in_course(role: str, course_id: int):
+async def get_all_users_in_course(current_user, course_id: int):
     async with async_session() as session:
         return await courses.db_get_enrolled_users(session, course_id)
 
 async def add_course_teachers(
-        role: str,
-        current_user_id: int,
+        current_user,
         course_id: int,
         teacher_ids: List[int]
 ) -> courses_dto.Course:
